@@ -1,0 +1,133 @@
+import { esc, text, amount, label, uses, stepHtml, splitNote } from './lib.js';
+
+const app = document.getElementById('app'), sheet = document.getElementById('sheet');
+const state = { q: '', cat: '', tags: new Set(), servings: {} };
+let recipes = [];
+
+const still = `<svg class="still" viewBox="0 0 520 300" aria-hidden="true">
+<path d="M0 232h520v68H0z" fill="var(--table)"/>
+<ellipse cx="262" cy="262" rx="150" ry="13" fill="#000" opacity=".16"/>
+<path d="M322 128 402 18" stroke="#8b5a35" stroke-width="13" stroke-linecap="round"/>
+<path d="M110 126h290c0 84-58 134-145 134s-145-50-145-134z" fill="#d9352b"/>
+<path d="M400 126c0 84-58 134-145 134-12 0-24-1-35-3 84-8 128-58 132-131z" fill="#a92119"/>
+<path d="M140 146c4 38 20 64 44 80" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".45"/>
+<ellipse cx="255" cy="126" rx="145" ry="25" fill="#f3594d"/><ellipse cx="255" cy="129" rx="129" ry="18" fill="#fff3cf"/>
+<path d="M186 130c22-14 44 8 68-2s40-10 62 0" stroke="#f0cf82" stroke-width="5" fill="none" stroke-linecap="round"/>
+<g><ellipse cx="60" cy="262" rx="42" ry="7" fill="#000" opacity=".16"/><path d="M60 188c22 0 37 26 37 44 0 20-16 32-37 32s-37-12-37-32c0-18 15-44 37-44z" fill="#fff"/><path d="M75 194c14 10 22 26 22 38 0 20-16 32-37 32-9 0-17-2-23-6 38-2 50-34 38-64z" fill="#efd9c3"/></g>
+<g><ellipse cx="452" cy="264" rx="54" ry="8" fill="#000" opacity=".16"/><path d="M398 230c4-26 28-39 54-39s44 11 50 28l10 11-10 9c-8 17-26 27-50 27-28 0-50-13-54-36z" fill="#f59a00"/><path d="M420 214c8-8 18-12 30-12" stroke="#ffe08a" stroke-width="7" stroke-linecap="round" fill="none"/></g></svg>`;
+const plate = `<svg viewBox="0 0 200 130" aria-hidden="true"><ellipse cx="100" cy="112" rx="66" ry="7" fill="#000" opacity=".15"/><path d="M32 54h136c0 38-28 58-68 58S32 92 32 54z" fill="#fff"/><path d="M168 54c0 38-28 58-68 58-6 0-11 0-16-1 40-4 60-26 62-57z" fill="#ecd9d2"/><ellipse cx="100" cy="54" rx="68" ry="12" fill="#fff"/><ellipse cx="100" cy="56" rx="58" ry="8" fill="#d9352b"/></svg>`;
+
+const byName = (a, b) => a.name.localeCompare(b.name, 'he');
+const pic = r => r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}" loading="lazy">` : plate;
+const facts = r => [r.time, r.oven].filter(Boolean);
+
+function home() {
+  document.title = 'המתכונים שלי';
+  sheet.innerHTML = '';
+  const cats = [...new Set(recipes.map(r => r.category))].sort();
+  const tags = [...new Set(recipes.flatMap(r => r.tags || []))].sort();
+  app.innerHTML = `<header class="hero"><div class="in"><div><h1>המתכונים שלי</h1>
+<label for="q">חיפוש לפי שם או מצרך</label><input id="q" type="search" placeholder="למשל: תפוחים" value="${esc(state.q)}"></div>${still}</div></header>
+<div class="in">
+<nav class="chips" aria-label="קטגוריות">${['', ...cats].map(c => `<button data-cat="${esc(c)}">${esc(c || 'הכול')}</button>`).join('')}</nav>
+<div class="chips tags" role="group" aria-label="תגיות">${tags.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+<div id="list"></div></div>
+<footer><div class="in">להוספת מתכון: שולחים ל-Claude צילום מסך, טקסט או קישור.</div></footer>`;
+  const list = () => {
+    app.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
+    app.querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-pressed', state.tags.has(b.dataset.tag)));
+    const words = state.q.trim().split(/\s+/).filter(Boolean);
+    const hits = recipes.filter(r => {
+      const hay = [r.name, r.category, ...(r.tags || []), ...r.ingredients.flatMap(i => [i.name, i.one, i.short])].join(' ');
+      return (!state.cat || r.category === state.cat) && [...state.tags].every(t => r.tags?.includes(t)) && words.every(w => hay.includes(w));
+    });
+    document.getElementById('list').innerHTML = hits.length
+      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${text([r.category, ...(r.time ? [r.time] : [])].join(' · '))}${r.sample ? ' · מתכון לדוגמה' : ''}</p></a></li>`).join('')}</ul>`
+      : `<p class="msg">לא נמצאו מתכונים. <button id="clear">ניקוי החיפוש</button></p>`;
+  };
+  list();
+  document.getElementById('q').oninput = e => { state.q = e.target.value; list(); };
+  app.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'clear') { state.q = state.cat = ''; state.tags.clear(); return home(); }
+    if ('cat' in b.dataset) state.cat = b.dataset.cat;
+    if ('tag' in b.dataset) state.tags.has(b.dataset.tag) ? state.tags.delete(b.dataset.tag) : state.tags.add(b.dataset.tag);
+    list();
+  };
+}
+
+function parts(r, k) {
+  const byId = Object.fromEntries(r.ingredients.map(i => [i.id, i])), used = uses(r);
+  let group, part;
+  const ing = r.ingredients.map(i => {
+    const a = amount(i, k), split = splitNote(i, used[i.id], k);
+    const head = i.group && i.group !== group ? `<li class="group">${esc(i.group)}</li>` : '';
+    group = i.group;
+    const notes = [split, i.note && text(i.note)].filter(Boolean).join('. ');
+    return `${head}<li><b>${a ? a.main + ' ' : ''}${text(label(i, k))}</b>${a?.rest ? ` <small>(${a.rest})</small>` : ''}${notes ? `<div class="note">${notes}</div>` : ''}</li>`;
+  }).join('');
+  const steps = r.steps.map((s, n) => {
+    const head = s.part && s.part !== part ? `<h3>${esc(s.part)}</h3>` : '';
+    part = s.part;
+    return `${head}<div class="step"><span>${n + 1}</span><p>${stepHtml(s, byId, k)}</p></div>`;
+  }).join('');
+  const side = `<h2>מצרכים</h2><ul class="ing">${ing}</ul><h2>כלים</h2><ul class="tools">${r.tools.map(t => `<li>${text(t)}</li>`).join('')}</ul>`;
+  const guess = /class="guess"/.test(ing + steps + side + text(facts(r).join(' ')));
+  const foot = (k !== 1 ? `<p class="note">הכמויות הותאמו. זמנים, גודל כלים וטמפרטורה נשארו כמו במתכון ל-${text(String(r.servings.n))} ${esc(r.servings.unit)}.</p>` : '')
+    + (guess ? '<p class="note"><i class="guess">*</i> השלמה משוערת שלא הופיעה במקור.</p>' : '');
+  return { side, steps: `<h2>אופן ההכנה</h2>${steps}${r.tips?.length ? `<h3>טיפים</h3><ul class="tips">${r.tips.map(t => `<li>${text(t)}</li>`).join('')}</ul>` : ''}${foot}` };
+}
+
+// גודל הכתב הגדול ביותר שבו כל המתכון נכנס לדף אחד
+function fit() {
+  let lo = 6, hi = 13.5;
+  const ok = pt => { sheet.style.fontSize = pt + 'pt'; return sheet.scrollHeight <= sheet.clientHeight + 1 && sheet.scrollWidth <= sheet.clientWidth + 1; };
+  if (!ok(hi)) { for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; } ok(lo); }
+  sheet.dataset.pt = parseFloat(sheet.style.fontSize).toFixed(1);
+}
+
+function recipe(r) {
+  const n = state.servings[r.id] ?? r.servings.n, k = n / r.servings.n, p = parts(r, k);
+  const yieldText = `${n} ${r.servings.unit}`, src = /^https?:\/\//.test(r.source?.url || '');
+  document.title = r.name;
+  app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
+<div class="title"><div><h1>${esc(r.name)}</h1><p>${facts(r).map(text).join(' · ')}</p>
+<p>${[r.category, ...(r.tags || [])].map(esc).join(' · ')}${r.sample ? ' · מתכון לדוגמה' : ''}</p></div>
+${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div></div></header>
+<div class="bar"><div class="in"><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div>
+${[[.5, 'חצי מתכון'], [1, 'מתכון אחד'], [2, 'כפול']].map(([f, t]) => `<button class="mult" data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}
+<button id="print">הדפסה בדף אחד</button></div></div>
+<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
+${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`;
+  sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${p.side}</aside><section>${p.steps}</section></div>`;
+  fit();
+  app.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'print') return window.print();
+    state.servings[r.id] = b.id === 'less' ? Math.max(1, Math.ceil(n) - 1) : b.id === 'more' ? Math.floor(n) + 1 : r.servings.n * b.dataset.k;
+    recipe(r);
+    (b.id ? document.getElementById(b.id) : app.querySelector(`[data-k="${b.dataset.k}"]`))?.focus();
+  };
+}
+
+function route() {
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+  const r = recipes.find(x => x.id === id);
+  r ? recipe(r) : home();
+  scrollTo(0, 0);
+}
+
+try {
+  const res = await fetch('recipes.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error(res.status);
+  recipes = (await res.json()).sort(byName);
+  await Promise.all(['400', '700', '800'].map(w => document.fonts.load(`${w} 16px Rubik`, 'אב1')));
+  addEventListener('hashchange', route);
+  route();
+} catch (e) {
+  console.error(e);
+  app.innerHTML = '<p class="msg">לא הצלחתי לטעון את המתכונים. כדאי לבדוק את החיבור ולרענן את הדף.</p>';
+}
