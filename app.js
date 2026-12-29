@@ -19,6 +19,20 @@ const still = `<svg class="still" viewBox="0 0 520 300" aria-hidden="true">
 <g><ellipse cx="452" cy="264" rx="54" ry="8" fill="#000" opacity=".16"/><path d="M398 230c4-26 28-39 54-39s44 11 50 28l10 11-10 9c-8 17-26 27-50 27-28 0-50-13-54-36z" fill="#f59a00"/><path d="M420 214c8-8 18-12 30-12" stroke="#ffe08a" stroke-width="7" stroke-linecap="round" fill="none"/></g></svg>`;
 const plate = `<svg viewBox="0 0 200 130" aria-hidden="true"><ellipse cx="100" cy="112" rx="66" ry="7" fill="#000" opacity=".15"/><path d="M32 54h136c0 38-28 58-68 58S32 92 32 54z" fill="#fff"/><path d="M168 54c0 38-28 58-68 58-6 0-11 0-16-1 40-4 60-26 62-57z" fill="#ecd9d2"/><ellipse cx="100" cy="54" rx="68" ry="12" fill="#fff"/><ellipse cx="100" cy="56" rx="58" ry="8" fill="#d9352b"/></svg>`;
 
+// הסינון נשמר בכתובת, כדי שיישאר אחרי רענון וחזרה ממתכון
+const params = new URLSearchParams(location.search);
+state.q = params.get('q') || '';
+state.cat = params.get('cat') || '';
+params.getAll('tag').forEach(t => state.tags.add(t));
+function saveFilters() {
+  const p = new URLSearchParams();
+  if (state.q) p.set('q', state.q);
+  if (state.cat) p.set('cat', state.cat);
+  state.tags.forEach(t => p.append('tag', t));
+  history.replaceState(null, '', location.pathname + (p.size ? '?' + p : '') + location.hash);
+}
+
+const spans = a => a.map(x => `<span>${text(x)}</span>`).join('');
 const byName = (a, b) => a.name.localeCompare(b.name, 'he');
 const pic = r => r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}" loading="lazy">` : plate;
 const facts = r => [r.time, r.oven].filter(Boolean);
@@ -29,13 +43,13 @@ function home() {
   const cats = [...new Set(recipes.map(r => r.category))].sort();
   const tags = [...new Set(recipes.flatMap(r => r.tags || []))].sort();
   app.innerHTML = `<header class="hero"><div class="in"><div><h1>המתכונים שלי</h1>
-<label for="q">חיפוש לפי שם או מצרך</label><input id="q" type="search" placeholder="למשל: תפוחים" value="${esc(state.q)}"></div>${still}</div></header>
+<label for="q">חיפוש לפי שם או מצרך</label><input id="q" type="search" value="${esc(state.q)}"></div>${still}</div></header>
 <div class="in">
 <nav class="chips" aria-label="קטגוריות">${['', ...cats].map(c => `<button data-cat="${esc(c)}">${esc(c || 'הכול')}</button>`).join('')}</nav>
 <div class="chips tags" role="group" aria-label="תגיות">${tags.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-<div id="list"></div></div>
-<footer><div class="in">להוספת מתכון: שולחים ל-Claude צילום מסך, טקסט או קישור.</div></footer>`;
+<div id="list"></div></div>`;
   const list = () => {
+    saveFilters();
     app.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
     app.querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-pressed', state.tags.has(b.dataset.tag)));
     const words = state.q.trim().split(/\s+/).filter(Boolean);
@@ -44,7 +58,7 @@ function home() {
       return (!state.cat || r.category === state.cat) && [...state.tags].every(t => r.tags?.includes(t)) && words.every(w => hay.includes(w));
     });
     document.getElementById('list').innerHTML = hits.length
-      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${esc(r.category)}${r.sample ? ' · לדוגמה' : ''}</p></a></li>`).join('')}</ul>`
+      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${spans([r.category, ...(r.sample ? ['לדוגמה'] : [])])}</p></a></li>`).join('')}</ul>`
       : `<p class="msg">לא נמצאו מתכונים. <button id="clear">ניקוי החיפוש</button></p>`;
   };
   list();
@@ -109,13 +123,13 @@ function recipe(r) {
   const yieldText = `${n} ${r.servings.unit}`, src = /^https?:\/\//.test(r.source?.url || '');
   document.title = r.name;
   app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
-<div class="title"><div><h1>${esc(r.name)}</h1><p>${facts(r).map(text).join(' · ')}</p>
-<p>${[r.category, ...(r.tags || [])].map(esc).join(' · ')}${r.sample ? ' · מתכון לדוגמה' : ''}</p></div>
+<div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
+<p class="meta">${spans([r.category, ...(r.tags || []), ...(r.sample ? ['מתכון לדוגמה'] : [])])}</p></div>
 ${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div></div></header>
 <div class="bar"><div class="in"><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div>
-${[[.5, 'חצי מתכון'], [1, 'מתכון אחד'], [2, 'כפול']].map(([f, t]) => `<button class="mult" data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}
+<div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}</div>
 <button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button>
-<button id="print">הדפסה בדף אחד</button></div></div>
+<button id="print">הדפסת המתכון</button></div></div>
 ${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
 ${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}`;
   sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${p.side}</aside><section>${p.steps}</section></div>`;
