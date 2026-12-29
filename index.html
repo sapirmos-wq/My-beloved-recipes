@@ -9,6 +9,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- עיוות הקצוות של הזכוכית, לפי liquid-glass-react (MIT, ראו glass/LICENSE) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="glass" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+<feImage href="glass/map.jpg" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="m"/>
+<feDisplacementMap in="SourceGraphic" in2="m" scale="-14" xChannelSelector="R" yChannelSelector="B" result="r"/><feColorMatrix in="r" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r1"/>
+<feDisplacementMap in="SourceGraphic" in2="m" scale="-16" xChannelSelector="R" yChannelSelector="B" result="g"/><feColorMatrix in="g" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g1"/>
+<feDisplacementMap in="SourceGraphic" in2="m" scale="-18" xChannelSelector="R" yChannelSelector="B" result="b"/><feColorMatrix in="b" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="b1"/>
+<feBlend in="g1" in2="b1" mode="screen" result="gb"/><feBlend in="r1" in2="gb" mode="screen"/></filter></svg>
 <main id="app"><p class="msg">טוען מתכונים…</p></main>
 <section id="sheet" class="sheet" aria-hidden="true"></section>
 <script type="module" src="app.js"></script>

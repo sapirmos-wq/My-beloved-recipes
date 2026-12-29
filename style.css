@@ -15,7 +15,7 @@ button:disabled{opacity:.4;cursor:default}button[aria-pressed=true]{background:v
 .hero{background:linear-gradient(var(--sun) 77.3%,var(--table) 77.3%)}
 .hero .in{display:grid;grid-template-columns:1fr minmax(0,380px);align-items:center;gap:24px;padding-top:12px}
 .hero label{display:block;font-weight:500;margin-bottom:6px}
-.hero input{width:100%;max-width:440px;min-height:54px;border:0;border-radius:27px;padding:0 22px;background:var(--bg)}
+.search{max-width:440px}.hero input{width:100%;min-height:54px;border:0;border-radius:27px;padding:0 22px;background:none;display:block}.hero input:focus-visible{outline-offset:-3px}
 .still{width:100%;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.chips button{border-color:transparent;background:var(--pale)}.chips button[aria-pressed=true]{background:var(--sun)}
 .tags{margin-top:0;gap:0 20px}.tags:empty{display:none}.tags button{font-size:15px;padding:0;border-radius:4px;background:none;color:var(--soft)}
@@ -24,10 +24,10 @@ button:disabled{opacity:.4;cursor:default}button[aria-pressed=true]{background:v
 .cards a{display:block;text-decoration:none}.cards h2{font-size:17px;margin:8px 0 0}.cards p{margin:0;color:var(--soft);font-size:14px}.cards a:hover h2{text-decoration:underline}
 .pic{aspect-ratio:3/2;background:var(--sun);border-radius:14px;overflow:hidden;display:grid;place-items:center}.pic img{width:100%;height:100%;object-fit:cover}.pic svg{width:78%}
 .cards p,.top p{display:flex;flex-wrap:wrap;gap:0 14px}
-.top{background:var(--sun);padding-block:4px 18px}.top p{margin:0;font-weight:500}.top .meta{font-weight:400}.top h1{font-size:clamp(32px,5vw,46px);margin-bottom:.25em}.back{display:inline-flex;align-items:center;min-height:44px}
+.top{background:var(--sun);padding-block:4px 44px}.top p{margin:0;font-weight:500}.top .meta{font-weight:400}.top h1{font-size:clamp(32px,5vw,46px);margin-bottom:.25em}.back{display:inline-flex;align-items:center;min-height:44px}
 .title{display:flex;justify-content:space-between;gap:24px;align-items:end}.title img{width:min(34%,190px);aspect-ratio:3/2;object-fit:cover;border-radius:14px}
-.bar{padding-block:14px 0}.bar+.desk{margin-top:14px}.bar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.serv,.seg{display:flex;align-items:center;background:var(--pale);border-radius:24px}.seg button{border-color:transparent;background:none}.seg button[aria-pressed=true]{background:var(--sun)}.serv button{border:0;width:46px;padding:0;font-size:22px;background:none}.serv output{min-width:5.5em;text-align:center;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.opts .seg,#view{background:color-mix(in srgb,var(--bg) 45%,transparent);border-color:transparent}.opts .seg button[aria-pressed=true]{background:none;color:var(--bg)}#view[aria-pressed=true]{background:var(--ink);color:var(--bg)}.seg button{position:relative;isolation:isolate}.pill{position:absolute;top:-1.5px;bottom:-1.5px;inset-inline-start:-1.5px;width:calc(100% + 3px);z-index:-1;border-radius:22px;background:var(--ink)}
+.serv,.seg{display:flex;align-items:center;border-radius:24px}.seg button{border-color:transparent;background:none}.seg button[aria-pressed=true]{background:var(--sun)}.serv button{border:0;width:46px;padding:0;font-size:22px;background:none}.serv output{min-width:5.5em;text-align:center;font-weight:600}
 #print{margin-inline-start:auto;background:#c4261d;color:#fff;border-color:#c4261d;font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,4vw,56px);padding-block:28px 64px}
 aside h2:not(:first-child){margin-top:30px}
@@ -35,9 +35,20 @@ aside h2:not(:first-child){margin-top:30px}
 .step small{white-space:nowrap}.ing b,.step b{font-weight:650}.note{font-size:.88em;color:var(--soft);line-height:1.4}.tips li{margin-bottom:6px}
 .step{display:grid;grid-template-columns:2.1em 1fr;margin-bottom:14px}.step span{font-weight:800;font-size:1.25em;line-height:1.24;color:var(--red)}.step p{margin:0}
 .guess{font-style:normal;background:var(--pale);border-radius:3px;padding-inline:2px}
-@media(max-width:700px){.hero .in{grid-template-columns:1fr;gap:12px}.still{max-width:240px;margin:auto}.cols{grid-template-columns:1fr}#print{margin:0;flex:1 0 100%}.title{align-items:center}}
+@media(max-width:700px){.hero .in{grid-template-columns:1fr;gap:12px}.still{max-width:240px;margin:auto}.cols{grid-template-columns:1fr}.bar{width:calc(100% - 24px)}.title{align-items:center}}
 .desk{background:var(--pale);padding-block:20px 48px}.desk .scroll{overflow-x:auto;scrollbar-width:thin}#zoom{margin-bottom:12px}
 #paper{margin:auto;direction:ltr}.page{width:210mm;height:297mm;padding:10mm;background:#fff;transform-origin:0 0}.page .sheet{direction:rtl}
+/* זכוכית: הרקע שמאחורי הפקד מטושטש, ובכרום גם נשבר בקצוות */
+.glass{position:relative;isolation:isolate;overflow:hidden;border-radius:32px;background:color-mix(in srgb,var(--bg) 62%,transparent);box-shadow:0 8px 28px #0003,inset 0 0 0 1px light-dark(#fffc,#fff3),inset 0 2px 5px light-dark(#fff,#fff4)}
+.warp{position:absolute;inset:-14px;z-index:-1;-webkit-backdrop-filter:blur(7px) saturate(170%);backdrop-filter:blur(7px) saturate(170%)}
+.refract .warp{filter:url(#glass)}
+.bar{position:sticky;top:10px;z-index:5;width:min(100% - 32px,560px);margin:-32px auto 0;padding:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar button,.bar output{white-space:nowrap}
+@media(max-width:480px){.bar .serv button{width:40px}.bar .serv output{min-width:0}#print{padding-inline:12px}}
+button{transition:background-color .2s ease,color .2s ease}#list{position:relative}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .2s ease,color .2s ease,transform var(--press,.15s ease-out)}button:active{transform:scale(.97)}.cards a{transition:transform var(--press,.15s ease-out)}.cards a:active{transform:scale(.985)}
+@media(hover:hover) and (pointer:fine){.pic img{transition:transform .35s cubic-bezier(.23,1,.32,1)}.cards a:hover .pic img{transform:scale(1.05)}}}
+@media(prefers-reduced-transparency:reduce){.glass{background:var(--bg)}.warp{display:none}}
 /* דף ההדפסה: מרונדר תמיד מחוץ למסך כדי למדוד התאמה לדף A4 אחד */
 #sheet{position:fixed;top:0;left:-400mm;visibility:hidden}
 .sheet{width:190mm;height:262mm;overflow:hidden;background:#fff;line-height:1.38;

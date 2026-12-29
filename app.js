@@ -1,6 +1,9 @@
 import { esc, text, amount, label, uses, stepHtml, splitNote } from './lib.js';
+import { enter, reflow, pillAt, slidePill, roll } from './motion.js';
 
 const app = document.getElementById('app'), sheet = document.getElementById('sheet');
+// עיוות הזכוכית עובד רק בדפדפני Chromium. בשאר נשארת זכוכית חלבית.
+if (navigator.userAgentData) document.documentElement.classList.add('refract');
 const state = { q: '', cat: '', tags: new Set(), servings: {} };
 let recipes = [], zoomed = false;
 let view = 'normal';
@@ -43,12 +46,12 @@ function home() {
   const cats = [...new Set(recipes.map(r => r.category))].sort();
   const tags = [...new Set(recipes.flatMap(r => r.tags || []))].sort();
   app.innerHTML = `<header class="hero"><div class="in"><div><h1>המתכונים שלי</h1>
-<label for="q">חיפוש לפי שם או מצרך</label><input id="q" type="search" value="${esc(state.q)}"></div>${still}</div></header>
+<label for="q">חיפוש לפי שם או מצרך</label><div class="glass search"><i class="warp"></i><input id="q" type="search" value="${esc(state.q)}"></div></div>${still}</div></header>
 <div class="in">
 <nav class="chips" aria-label="קטגוריות">${['', ...cats].map(c => `<button data-cat="${esc(c)}">${esc(c || 'הכול')}</button>`).join('')}</nav>
 <div class="chips tags" role="group" aria-label="תגיות">${tags.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
 <div id="list"></div></div>`;
-  const list = () => {
+  const list = first => {
     saveFilters();
     app.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
     app.querySelectorAll('[data-tag]').forEach(b => b.setAttribute('aria-pressed', state.tags.has(b.dataset.tag)));
@@ -57,11 +60,13 @@ function home() {
       const hay = [r.name, r.category, ...(r.tags || []), ...r.ingredients.flatMap(i => [i.name, i.one, i.short])].join(' ');
       return (!state.cat || r.category === state.cat) && [...state.tags].every(t => r.tags?.includes(t)) && words.every(w => hay.includes(w));
     });
-    document.getElementById('list').innerHTML = hits.length
-      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${spans([r.category])}</p></a></li>`).join('')}</ul>`
+    const box = document.getElementById('list');
+    const draw = () => box.innerHTML = hits.length
+      ? `<ul class="cards">${hits.map(r => `<li data-key="${esc(r.id)}"><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${spans([r.category])}</p></a></li>`).join('')}</ul>`
       : `<p class="msg">לא נמצאו מתכונים. <button id="clear">ניקוי החיפוש</button></p>`;
+    first ? draw() : reflow(box, draw);
   };
-  list();
+  list(true);
   document.getElementById('q').oninput = e => { state.q = e.target.value; list(); };
   app.onclick = e => {
     const b = e.target.closest('button');
@@ -125,11 +130,10 @@ function recipe(r) {
   app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
 <div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
 <p class="meta">${spans([r.category, ...(r.tags || [])])}</p></div>
-${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div></div></header>
-<div class="bar"><div class="in"><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div>
-<div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}</div>
-<button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button>
-<button id="print">הדפסת המתכון</button></div></div>
+${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div>
+<div class="opts"><div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${k === f ? '<i class="pill"></i>' : ''}${t}</button>`).join('')}</div>
+<button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button></div></div></header>
+<div class="glass bar"><i class="warp"></i><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div><button id="print">הדפסת המתכון</button></div>
 ${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
 ${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}`;
   sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${p.side}</aside><section>${p.steps}</section></div>`;
@@ -145,21 +149,28 @@ ${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" 
     if (!b) return;
     if (b.id === 'print') return window.print();
     if (b.id === 'zoom') { zoomed = !zoomed; return paper(); }
+    const pill = pillAt(app);
     if (b.id === 'view') {
       view = view === 'page' ? 'normal' : 'page';
       try { localStorage.setItem('view', view); } catch {}
     } else state.servings[r.id] = b.id === 'less' ? Math.max(1, Math.ceil(n) - 1) : b.id === 'more' ? Math.floor(n) + 1 : r.servings.n * b.dataset.k;
     recipe(r);
+    slidePill(app, pill);
+    if (b.id === 'view') enter(app.querySelector('.desk, .cols'));
+    else { const now = state.servings[r.id]; if (now !== n) roll(app.querySelector('output'), now > n ? 1 : -1); }
     (b.id ? document.getElementById(b.id) : app.querySelector(`[data-k="${b.dataset.k}"]`))?.focus();
   };
 }
 
+let started = false;
 function route() {
   let id = '';
   try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
   const r = recipes.find(x => x.id === id);
   r ? recipe(r) : home();
   scrollTo(0, 0);
+  if (started) enter(app.querySelector('.desk, .cols, #list'));
+  started = true;
 }
 
 try {
