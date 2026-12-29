@@ -58,7 +58,7 @@ function home() {
       return (!state.cat || r.category === state.cat) && [...state.tags].every(t => r.tags?.includes(t)) && words.every(w => hay.includes(w));
     });
     document.getElementById('list').innerHTML = hits.length
-      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${spans([r.category, ...(r.sample ? ['לדוגמה'] : [])])}</p></a></li>`).join('')}</ul>`
+      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${spans([r.category])}</p></a></li>`).join('')}</ul>`
       : `<p class="msg">לא נמצאו מתכונים. <button id="clear">ניקוי החיפוש</button></p>`;
   };
   list();
@@ -124,7 +124,7 @@ function recipe(r) {
   document.title = r.name;
   app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
 <div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
-<p class="meta">${spans([r.category, ...(r.tags || []), ...(r.sample ? ['מתכון לדוגמה'] : [])])}</p></div>
+<p class="meta">${spans([r.category, ...(r.tags || [])])}</p></div>
 ${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div></div></header>
 <div class="bar"><div class="in"><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div>
 <div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}</div>
