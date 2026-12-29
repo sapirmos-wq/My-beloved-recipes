@@ -15,7 +15,7 @@ const still = `<img class="still" src="theme/hero-sapir.webp" srcset="theme/hero
 const logo = size => `<img class="logo" src="theme/logo-sapir.webp" width="${size}" height="${size}" alt="">`;
 const footer = `<footer class="foot"><div>${logo(56)}${NAME}</div></footer>`;
 // אייקון לפי שם הקטגוריה. קטגוריה לא מוכרת מקבלת כובע שף.
-const ICONS = [[/לחמ|חלות|מאפ|בצק/, 'rolling-pin'], [/עוג|קינוח|מתוק/, 'cupcake'], [/פסטה/, 'pasta'], [/פיצה/, 'pizza'], [/סלט|ירק/, 'tomato'], [/שתי|משק|קפה/, 'coffee']];
+const ICONS = [[/לחמ|חלות|מאפ|בצק/, 'rolling-pin'], [/עוג|קינוח|מתוק/, 'cupcake'], [/פסט/, 'pasta'], [/פיצה/, 'pizza'], [/סלט|ירק/, 'tomato'], [/שתי|משק|קפה/, 'coffee']];
 const icon = c => `<img src="theme/icons/${ICONS.find(([re]) => re.test(c))?.[1] || 'chef-hat'}.webp" width="40" height="40" alt="">`;
 const plate = `<svg viewBox="0 0 200 130" aria-hidden="true"><ellipse cx="100" cy="112" rx="66" ry="7" fill="#000" opacity=".15"/><path d="M32 54h136c0 38-28 58-68 58S32 92 32 54z" fill="#fff"/><path d="M168 54c0 38-28 58-68 58-6 0-11 0-16-1 40-4 60-26 62-57z" fill="#ecd9d2"/><ellipse cx="100" cy="54" rx="68" ry="12" fill="#fff"/><ellipse cx="100" cy="56" rx="58" ry="8" fill="#E4572E"/></svg>`;
 

@@ -82,7 +82,7 @@ button{transition:background-color .2s ease,color .2s ease}#list{position:relati
 .sheet section .tools{columns:2;column-gap:6mm}.sheet section .tools li{break-inside:avoid}.sheet section h2:not(:first-child){margin-top:.8em}
 /* בדף עצמו: מספר רגיל במקום עיגול סימון */
 .sheet .ing .ck,.sheet .clear{display:none}.sheet .ing li[data-ck]{display:block}.sheet h2{display:block;min-height:0}
-.sheet .step{grid-template-columns:2.1em 1fr;gap:0}.sheet .step p{padding:0}.sheet .step .ck{display:block;width:auto;height:auto;border:0;border-radius:0;background:none;color:#000;font-size:1.25em;line-height:1.24;text-align:start}
+.sheet .step{grid-template-columns:2.1em 1fr;gap:0}.sheet .step p{padding:0}.sheet .step .ck{display:block;align-self:start;width:auto;height:auto;border:0;border-radius:0;background:none;color:#000;font-size:1.25em;line-height:1.24;text-align:start}
 .sheet .memo{white-space:pre-line}.page [data-ck]{cursor:pointer}
 @page{size:A4 portrait;margin:10mm}
 @media print{html,body{background:#fff}#app{display:none}#sheet{position:static;visibility:visible;break-inside:avoid;margin:auto}}
