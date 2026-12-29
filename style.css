@@ -58,5 +58,7 @@ button{transition:background-color .2s ease,color .2s ease}#list{position:relati
 .sheet h2{font-size:1.25em;margin:0 0 .3em}.sheet aside h2:not(:first-child){margin-top:.9em}.sheet h3{font-size:1.08em;margin:.7em 0 .3em}
 .sheet .ing li,.sheet .tools li{padding:.22em 0;border-bottom:1px solid var(--line)}.sheet .ing .group{font-size:1em;padding-top:.6em}.sheet .step{margin-bottom:.55em}.sheet .tips li{margin-bottom:.25em}.sheet section .note{margin-top:.6em}
 .sheet .guess{background:none;text-decoration:underline dotted;padding:0}
+/* כלים מתחת להכנה: שתי עמודות */
+.sheet section .tools{columns:2;column-gap:6mm}.sheet section .tools li{break-inside:avoid}.sheet section h2:not(:first-child){margin-top:.8em}
 @page{size:A4 portrait;margin:10mm}
 @media print{html,body{background:#fff}#app{display:none}#sheet{position:static;visibility:visible;break-inside:avoid;margin:auto}}

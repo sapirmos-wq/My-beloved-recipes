@@ -4,7 +4,7 @@
   "image": "images/shabbat-challah.svg",
   "category": "לחמים וחלות",
   "tags": ["פרווה", "לשבת"],
-  "servings": { "n": 3, "unit": "חלות גדולות" },
+  "servings": { "n": 3, "unit": "חלות גדולות", "one": "חלה גדולה" },
   "time": "[[כ-2.5 שעות, רובן התפחה]]",
   "oven": "200 מעלות טורבו",
   "source": { "name": "batchen_hanoosha באינסטגרם", "url": "https://www.instagram.com/batchen_hanoosha/" },

@@ -1,4 +1,4 @@
-import { esc, text, amount, label, uses, stepHtml, splitNote } from './lib.js';
+import { esc, text, servings, amount, label, uses, stepHtml, splitNote } from './lib.js';
 import { enter, reflow, pillAt, slidePill, roll } from './motion.js';
 
 const app = document.getElementById('app'), sheet = document.getElementById('sheet');
@@ -93,11 +93,12 @@ function parts(r, k) {
     part = s.part;
     return `${head}<div class="step"><span>${n + 1}</span><p>${stepHtml(s, byId, k)}</p></div>`;
   }).join('');
-  const side = `<h2>מצרכים</h2><ul class="ing">${ing}</ul><h2>כלים</h2><ul class="tools">${r.tools.map(t => `<li>${text(t)}</li>`).join('')}</ul>`;
-  const guess = /class="guess"/.test(ing + steps + side + text(facts(r).join(' ')));
-  const foot = (k !== 1 ? `<p class="note">הכמויות הותאמו. זמנים, גודל כלים וטמפרטורה נשארו כמו במתכון ל-${text(String(r.servings.n))} ${esc(r.servings.unit)}.</p>` : '')
+  const side = `<h2>מצרכים</h2><ul class="ing">${ing}</ul>`;
+  const tools = `<h2>כלים</h2><ul class="tools">${r.tools.map(t => `<li>${text(t)}</li>`).join('')}</ul>`;
+  const guess = /class="guess"/.test(ing + steps + tools + text(facts(r).join(' ')));
+  const foot = (k !== 1 ? `<p class="note">הכמויות הותאמו. זמנים, גודל כלים וטמפרטורה נשארו כמו במתכון ל-${text(servings(r.servings, r.servings.n))}.</p>` : '')
     + (guess ? '<p class="note"><i class="guess">*</i> השלמה משוערת שלא הופיעה במקור.</p>' : '');
-  return { side, steps: `<h2>אופן ההכנה</h2>${steps}${r.tips?.length ? `<h3>טיפים</h3><ul class="tips">${r.tips.map(t => `<li>${text(t)}</li>`).join('')}</ul>` : ''}${foot}` };
+  return { side, tools, steps: `<h2>אופן ההכנה</h2>${steps}${r.tips?.length ? `<h3>טיפים</h3><ul class="tips">${r.tips.map(t => `<li>${text(t)}</li>`).join('')}</ul>` : ''}${foot}` };
 }
 
 // גודל הכתב הגדול ביותר שבו כל המתכון נכנס לדף אחד
@@ -106,6 +107,7 @@ function fit() {
   const ok = pt => { sheet.style.fontSize = pt + 'pt'; return sheet.scrollHeight <= sheet.clientHeight + 1 && sheet.scrollWidth <= sheet.clientWidth + 1; };
   if (!ok(hi)) { for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; ok(m) ? lo = m : hi = m; } ok(lo); }
   sheet.dataset.pt = parseFloat(sheet.style.fontSize).toFixed(1);
+  return +sheet.dataset.pt;
 }
 
 // תצוגת הדף המודפס על המסך: אותו תוכן ואותו גודל כתב, מוקטן לרוחב המסך
@@ -125,7 +127,7 @@ addEventListener('resize', paper);
 
 function recipe(r) {
   const n = state.servings[r.id] ?? r.servings.n, k = n / r.servings.n, p = parts(r, k);
-  const yieldText = `${n} ${r.servings.unit}`, src = /^https?:\/\//.test(r.source?.url || '');
+  const yieldText = servings(r.servings, n), src = /^https?:\/\//.test(r.source?.url || '');
   document.title = r.name;
   app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
 <div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
@@ -133,11 +135,16 @@ function recipe(r) {
 ${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div>
 <div class="opts"><div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${k === f ? '<i class="pill"></i>' : ''}${t}</button>`).join('')}</div>
 <button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button></div></div></header>
-<div class="glass bar"><i class="warp"></i><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div><button id="print">הדפסת המתכון</button></div>
-${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
+<div class="glass bar"><i class="warp"></i><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${text(yieldText)}</output><button id="more" aria-label="יותר">+</button></div><button id="print">הדפסת המתכון</button></div>
+${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}${p.tools}</aside><section>${p.steps}
 ${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}`;
-  sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${p.side}</aside><section>${p.steps}</section></div>`;
-  fit();
+  const page = (aside, section) => {
+    sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${aside}</aside><section>${section}</section></div>`;
+    return fit();
+  };
+  // כשרשימת המצרכים ארוכה, הכלים עוברים מתחת להכנה אם זה מגדיל את הכתב
+  const usual = page(p.side + p.tools, p.steps);
+  if (usual < 11 && page(p.side, p.steps + p.tools) < usual + .5) page(p.side + p.tools, p.steps);
   if (view === 'page') {
     const s = app.querySelector('.sheet');
     s.innerHTML = sheet.innerHTML;
