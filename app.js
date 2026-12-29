@@ -1,5 +1,6 @@
 import { esc, text, servings, amount, label, uses, stepHtml, splitNote } from './lib.js';
 import { enter, reflow, pillAt, slidePill, roll } from './motion.js';
+import * as mine from './mine.js';
 
 const app = document.getElementById('app'), sheet = document.getElementById('sheet');
 // עיוות הזכוכית עובד רק בדפדפני Chromium. בשאר נשארת זכוכית חלבית.
@@ -37,7 +38,8 @@ function saveFilters() {
 
 const spans = a => a.map(x => `<span>${text(x)}</span>`).join('');
 const byName = (a, b) => a.name.localeCompare(b.name, 'he');
-const pic = r => r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}" loading="lazy">` : plate;
+const image = r => mine.photo(r.id) || r.image;
+const pic = r => image(r) ? `<img src="${esc(image(r))}" alt="${esc(r.name)}" loading="lazy">` : plate;
 const facts = r => [r.time, r.oven].filter(Boolean);
 
 function home() {
@@ -78,6 +80,8 @@ function home() {
   };
 }
 
+const clear = kind => `<button class="clear" data-clear="${kind}">ניקוי הסימונים</button>`;
+
 function parts(r, k) {
   const byId = Object.fromEntries(r.ingredients.map(i => [i.id, i])), used = uses(r);
   let group, part;
@@ -86,19 +90,19 @@ function parts(r, k) {
     const head = i.group && i.group !== group ? `<li class="group">${esc(i.group)}</li>` : '';
     group = i.group;
     const notes = [split, i.note && text(i.note)].filter(Boolean).join('. ');
-    return `${head}<li><b>${a ? a.main + ' ' : ''}${text(label(i, k))}</b>${a?.rest ? ` <small>(${a.rest})</small>` : ''}${notes ? `<div class="note">${notes}</div>` : ''}</li>`;
+    return `${head}<li data-ck="i:${esc(i.id)}"><button class="ck" role="checkbox" aria-checked="false" aria-label="${esc(i.name)}"></button><div><b>${a ? a.main + ' ' : ''}${text(label(i, k))}</b>${a?.rest ? ` <small>(${a.rest})</small>` : ''}${notes ? `<div class="note">${notes}</div>` : ''}</div></li>`;
   }).join('');
   const steps = r.steps.map((s, n) => {
     const head = s.part && s.part !== part ? `<h3>${esc(s.part)}</h3>` : '';
     part = s.part;
-    return `${head}<div class="step"><span>${n + 1}</span><p>${stepHtml(s, byId, k)}</p></div>`;
+    return `${head}<div class="step" data-ck="s:${esc(s.text.slice(0, 60))}"><button class="ck" role="checkbox" aria-checked="false" aria-label="שלב ${n + 1}">${n + 1}</button><p>${stepHtml(s, byId, k)}</p></div>`;
   }).join('');
-  const side = `<h2>מצרכים</h2><ul class="ing">${ing}</ul>`;
+  const side = `<h2>מצרכים${clear('i')}</h2><ul class="ing">${ing}</ul>`;
   const tools = `<h2>כלים</h2><ul class="tools">${r.tools.map(t => `<li>${text(t)}</li>`).join('')}</ul>`;
   const guess = /class="guess"/.test(ing + steps + tools + text(facts(r).join(' ')));
   const foot = (k !== 1 ? `<p class="note">הכמויות הותאמו. זמנים, גודל כלים וטמפרטורה נשארו כמו במתכון ל-${text(servings(r.servings, r.servings.n))}.</p>` : '')
     + (guess ? '<p class="note"><i class="guess">*</i> השלמה משוערת שלא הופיעה במקור.</p>' : '');
-  return { side, tools, steps: `<h2>אופן ההכנה</h2>${steps}${r.tips?.length ? `<h3>טיפים</h3><ul class="tips">${r.tips.map(t => `<li>${text(t)}</li>`).join('')}</ul>` : ''}${foot}` };
+  return { side, tools, steps: `<h2>אופן ההכנה${clear('s')}</h2>${steps}${r.tips?.length ? `<h3>טיפים</h3><ul class="tips">${r.tips.map(t => `<li>${text(t)}</li>`).join('')}</ul>` : ''}${foot}` };
 }
 
 // גודל הכתב הגדול ביותר שבו כל המתכון נכנס לדף אחד
@@ -132,28 +136,98 @@ function recipe(r) {
   app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
 <div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
 <p class="meta">${spans([r.category, ...(r.tags || [])])}</p></div>
-${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div>
+${image(r) ? `<img id="cover" src="${esc(image(r))}" alt="${esc(r.name)}">` : ''}</div>
 <div class="opts"><div class="seg" role="group" aria-label="גודל המתכון">${[[.5, 'חצי'], [1, 'רגיל'], [2, 'כפול']].map(([f, t]) => `<button data-k="${f}" aria-pressed="${k === f}">${k === f ? '<i class="pill"></i>' : ''}${t}</button>`).join('')}</div>
 <button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button></div></div></header>
 <div class="glass bar"><i class="warp"></i><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${text(yieldText)}</output><button id="more" aria-label="יותר">+</button></div><button id="print">הדפסת המתכון</button></div>
-${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}${p.tools}</aside><section>${p.steps}
-${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}`;
-  const page = (aside, section) => {
-    sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${aside}</aside><section>${section}</section></div>`;
-    return fit();
-  };
-  // כשרשימת המצרכים ארוכה, הכלים עוברים מתחת להכנה אם זה מגדיל את הכתב
-  const usual = page(p.side + p.tools, p.steps);
-  if (usual < 11 && page(p.side, p.steps + p.tools) < usual + .5) page(p.side + p.tools, p.steps);
-  if (view === 'page') {
+${view === 'page' ? '<div class="desk"><div class="in"><div class="acts"><button id="zoom" hidden></button><button data-clear="i">ניקוי סימוני המצרכים</button><button data-clear="s">ניקוי סימוני ההכנה</button></div><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}${p.tools}</aside><section>${p.steps}
+${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}
+<section class="mine"><div class="in"><h2><label for="memo">ההערות שלי</label></h2>
+<textarea id="memo" rows="4" maxlength="800">${esc(mine.note(r.id))}</textarea>
+<div class="acts"><button id="photo-pick">${mine.photo(r.id) ? 'החלפת התמונה' : 'הוספת תמונה'}</button>
+<button id="photo-clear" ${mine.photo(r.id) ? '' : 'hidden'}>מחיקת התמונה</button><button id="memo-clear" ${mine.note(r.id) ? '' : 'hidden'}>מחיקת ההערות</button></div>
+<input id="photo" type="file" accept="image/*" hidden>
+<p class="note">ההערות, התמונה והסימונים נשמרים רק במכשיר הזה.</p><p id="saved" role="status"></p></div></section>`;
+  // הדף המודפס, וגם ההעתק שלו על המסך בתצוגת דף
+  const drawSheet = () => {
+    const memo = mine.note(r.id).trim();
+    const steps = p.steps + (memo ? `<h3>ההערות שלי</h3><p class="memo">${text(memo)}</p>` : '');
+    const page = (aside, section) => {
+      sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${aside}</aside><section>${section}</section></div>`;
+      return fit();
+    };
+    // כשרשימת המצרכים ארוכה, הכלים עוברים מתחת להכנה אם זה מגדיל את הכתב
+    const usual = page(p.side + p.tools, steps);
+    if (usual < 11 && page(p.side, steps + p.tools) < usual + .5) page(p.side + p.tools, steps);
     const s = app.querySelector('.sheet');
-    s.innerHTML = sheet.innerHTML;
-    s.style.fontSize = sheet.style.fontSize;
-    paper();
-  }
-  app.onclick = e => {
-    const b = e.target.closest('button');
+    if (s) {
+      s.innerHTML = sheet.innerHTML;
+      s.style.fontSize = sheet.style.fontSize;
+      paper();
+    }
+    marks();
+  };
+  const marks = () => {
+    const on = mine.checks(r.id);
+    app.querySelectorAll('[data-ck]').forEach(e => {
+      const v = on.has(e.dataset.ck);
+      e.classList.toggle('on', v);
+      e.querySelector('.ck').setAttribute('aria-checked', v);
+    });
+    app.querySelectorAll('[data-clear]').forEach(b => { b.style.visibility = [...on].some(x => x.startsWith(b.dataset.clear + ':')) ? '' : 'hidden'; });
+  };
+  const say = (ok, bad = 'השמירה במכשיר לא הצליחה') => { app.querySelector('#saved').textContent = ok ? '' : bad; };
+  drawSheet();
+
+  const memo = app.querySelector('#memo');
+  let wait;
+  memo.oninput = () => {
+    mine.setNote(r.id, memo.value).then(say);
+    app.querySelector('#memo-clear').hidden = !memo.value;
+    clearTimeout(wait);
+    wait = setTimeout(() => memo.isConnected && drawSheet(), 400);
+  };
+  // הדפסה מיד אחרי הקלדה: לא לחכות לעדכון המושהה
+  memo.onchange = () => { clearTimeout(wait); drawSheet(); };
+  app.querySelector('#photo').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    let blob;
+    try { blob = await mine.shrink(file); } catch (err) { console.error(err); return say(false, 'לא הצלחתי לפתוח את התמונה. כדאי לנסות קובץ אחר.'); }
+    const ok = await mine.setPhoto(r.id, blob);
+    if (!memo.isConnected) return;
+    recipe(r);
+    if (!ok) app.querySelector('#saved').textContent = 'השמירה במכשיר לא הצליחה';
+  };
+
+  app.onclick = async e => {
+    const row = e.target.closest('[data-ck]'), b = e.target.closest('button');
+    if (row) {
+      if (String(getSelection())) return;
+      const on = mine.checks(r.id), key = row.dataset.ck;
+      on.delete(key) || on.add(key);
+      mine.setChecks(r.id, on).then(say);
+      return marks();
+    }
     if (!b) return;
+    if (b.dataset.clear) {
+      const kind = b.dataset.clear;
+      if (!await mine.confirmBox(kind === 'i' ? 'לנקות את כל הסימונים במצרכים?' : 'לנקות את כל הסימונים באופן ההכנה?', 'ניקוי הסימונים')) return;
+      mine.setChecks(r.id, new Set([...mine.checks(r.id)].filter(x => !x.startsWith(kind + ':')))).then(say);
+      return marks();
+    }
+    if (b.id === 'memo-clear') {
+      if (!await mine.confirmBox('למחוק את ההערות למתכון הזה?', 'מחיקת ההערות')) return;
+      memo.value = '';
+      memo.oninput();
+      return memo.focus();
+    }
+    if (b.id === 'photo-pick') return app.querySelector('#photo').click();
+    if (b.id === 'photo-clear') {
+      if (!await mine.confirmBox('למחוק את התמונה שהוספת?', 'מחיקת התמונה')) return;
+      await mine.setPhoto(r.id);
+      return recipe(r);
+    }
     if (b.id === 'print') return window.print();
     if (b.id === 'zoom') { zoomed = !zoomed; return paper(); }
     const pill = pillAt(app);
@@ -184,6 +258,7 @@ try {
   const res = await fetch('recipes.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error(res.status);
   recipes = (await res.json()).sort(byName);
+  await mine.load();
   await Promise.all(['400', '700', '800'].map(w => document.fonts.load(`${w} 16px Rubik`, 'אב1')));
   addEventListener('hashchange', route);
   route();

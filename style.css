@@ -33,10 +33,21 @@ button:disabled{opacity:.4;cursor:default}button[aria-pressed=true]{background:v
 aside h2:not(:first-child){margin-top:30px}
 .ing,.tools,.tips{list-style:none;padding:0;margin:0}.ing li,.tools li{padding:5px 0}.ing .group{font-weight:700;font-size:18px;padding-top:16px}.ing .group:first-child{padding-top:0}
 .step small{white-space:nowrap}.ing b,.step b{font-weight:650}.note{font-size:.88em;color:var(--soft);line-height:1.4}.tips li{margin-bottom:6px}
-.step{display:grid;grid-template-columns:2.1em 1fr;margin-bottom:14px}.step span{font-weight:800;font-size:1.25em;line-height:1.24;color:var(--red)}.step p{margin:0}
+.step,.ing li[data-ck]{display:grid;grid-template-columns:auto 1fr;gap:12px;cursor:pointer}.step{margin-bottom:12px}.step p{margin:0;padding-top:3px}
+.ck{min-height:0;padding:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:none;font-weight:800;color:var(--red);display:grid;place-items:center;line-height:1}
+.ing .ck{width:26px;height:26px}
+.on .ck{background:#c4261d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l4 4 7-8.5'/%3E%3C/svg%3E") center/68% no-repeat;border-color:#c4261d;color:transparent}
+.on>:not(.ck){opacity:.5;text-decoration:line-through}
+.cols h2{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:44px;margin-bottom:6px}
+.clear{font-size:15px;font-weight:400;background:none;border:0;padding:0 4px;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
+.mine{background:var(--pale);padding-block:24px 40px}.mine h2{margin-bottom:8px}.mine .in{display:grid;justify-items:start}.mine p{margin:10px 0 0}#saved{color:var(--red);font-weight:600}
+textarea{font:inherit;color:inherit;width:100%;max-width:720px;border:0;border-radius:16px;background:var(--bg);padding:14px 16px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}[hidden]{display:none!important}
+dialog{border:0;border-radius:24px;padding:24px;width:min(100% - 40px,380px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0007}
+dialog p{margin:0 0 20px;font-size:20px;font-weight:600;line-height:1.35}dialog form{display:flex;flex-wrap:wrap;gap:8px}dialog button{flex:1 1 auto}.danger{background:#c4261d;border-color:#c4261d;color:#fff}
 .guess{font-style:normal;background:var(--pale);border-radius:3px;padding-inline:2px}
 @media(max-width:700px){.hero .in{grid-template-columns:1fr;gap:12px}.still{max-width:240px;margin:auto}.cols{grid-template-columns:1fr}.bar{width:calc(100% - 24px)}.title{align-items:center}}
-.desk{background:var(--pale);padding-block:20px 48px}.desk .scroll{overflow-x:auto;scrollbar-width:thin}#zoom{margin-bottom:12px}
+.desk{background:var(--pale);padding-block:20px 48px}.desk .scroll{overflow-x:auto;scrollbar-width:thin}.desk .acts{margin:0 0 12px}
 #paper{margin:auto;direction:ltr}.page{width:210mm;height:297mm;padding:10mm;background:#fff;transform-origin:0 0}.page .sheet{direction:rtl}
 /* זכוכית: הרקע שמאחורי הפקד מטושטש, ובכרום גם נשבר בקצוות */
 .glass{position:relative;isolation:isolate;overflow:hidden;border-radius:32px;background:color-mix(in srgb,var(--bg) 62%,transparent);box-shadow:0 8px 28px #0003,inset 0 0 0 1px light-dark(#fffc,#fff3),inset 0 2px 5px light-dark(#fff,#fff4)}
@@ -60,5 +71,9 @@ button{transition:background-color .2s ease,color .2s ease}#list{position:relati
 .sheet .guess{background:none;text-decoration:underline dotted;padding:0}
 /* כלים מתחת להכנה: שתי עמודות */
 .sheet section .tools{columns:2;column-gap:6mm}.sheet section .tools li{break-inside:avoid}.sheet section h2:not(:first-child){margin-top:.8em}
+/* בדף עצמו: מספר רגיל במקום עיגול סימון */
+.sheet .ing .ck,.sheet .clear{display:none}.sheet .ing li[data-ck]{display:block}.sheet h2{display:block;min-height:0}
+.sheet .step{grid-template-columns:2.1em 1fr;gap:0}.sheet .step p{padding:0}.sheet .step .ck{display:block;width:auto;height:auto;border:0;border-radius:0;background:none;color:#000;font-size:1.25em;line-height:1.24;text-align:start}
+.sheet .memo{white-space:pre-line}.page [data-ck]{cursor:pointer}
 @page{size:A4 portrait;margin:10mm}
 @media print{html,body{background:#fff}#app{display:none}#sheet{position:static;visibility:visible;break-inside:avoid;margin:auto}}
