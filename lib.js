@@ -1,6 +1,6 @@
 // לוגיקה משותפת לאתר ולבדיקות: כמויות, שברים וסימונים בתוך הטקסט.
 const PLURAL = { 'כוס': 'כוסות', 'כף': 'כפות', 'כפית': 'כפיות', 'שקית': 'שקיות', 'קופסה': 'קופסאות', 'חבילה': 'חבילות', 'שן': 'שיניים', 'צרור': 'צרורות', 'גביע': 'גביעים', 'מיכל': 'מיכלים', 'פרוסה': 'פרוסות', 'קורט': 'קורט' };
-const METRIC = ['גרם', 'מ"ל', 'ק"ג', 'ליטר'];
+export const METRIC = ['גרם', 'מ"ל', 'ק"ג', 'ליטר'];
 export const UNITS = [...Object.keys(PLURAL), ...METRIC];
 const FR = [[0, ''], [1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [3 / 8, '⅜'], [1 / 2, '½'], [5 / 8, '⅝'], [2 / 3, '⅔'], [3 / 4, '¾'], [7 / 8, '⅞'], [1, '']];
 
@@ -38,7 +38,10 @@ function measure({ q, u, est }, k, name) {
 }
 
 export function amount(ing, k) {
-  const [a, ...rest] = ing.amounts || [];
+  let list = ing.amounts || [];
+  // גרמים ומ"ל תמיד קודם, כוסות וכפות בסוגריים. דבר שסופרים (ביצים, תפוחים) נשאר בספירה.
+  if (list[0]?.u) list = [...list].sort((x, y) => METRIC.includes(y.u) - METRIC.includes(x.u));
+  const [a, ...rest] = list;
   return a ? { main: measure(a, k), rest: rest.map(x => measure(x, k)).join(', ') } : null;
 }
 export const label = (ing, k, short) => {

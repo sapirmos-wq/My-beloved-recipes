@@ -1,6 +1,7 @@
 {
   "id": "shabbat-challah",
   "name": "חלות לשבת",
+  "image": "images/shabbat-challah.svg",
   "category": "לחמים וחלות",
   "tags": ["פרווה", "לשבת"],
   "servings": { "n": 3, "unit": "חלות גדולות" },

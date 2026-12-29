@@ -2,7 +2,9 @@ import { esc, text, amount, label, uses, stepHtml, splitNote } from './lib.js';
 
 const app = document.getElementById('app'), sheet = document.getElementById('sheet');
 const state = { q: '', cat: '', tags: new Set(), servings: {} };
-let recipes = [];
+let recipes = [], zoomed = false;
+let view = 'normal';
+try { view = localStorage.getItem('view') === 'page' ? 'page' : 'normal'; } catch {}
 
 const still = `<svg class="still" viewBox="0 0 520 300" aria-hidden="true">
 <path d="M0 232h520v68H0z" fill="var(--table)"/>
@@ -42,7 +44,7 @@ function home() {
       return (!state.cat || r.category === state.cat) && [...state.tags].every(t => r.tags?.includes(t)) && words.every(w => hay.includes(w));
     });
     document.getElementById('list').innerHTML = hits.length
-      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${text([r.category, ...(r.time ? [r.time] : [])].join(' · '))}${r.sample ? ' · מתכון לדוגמה' : ''}</p></a></li>`).join('')}</ul>`
+      ? `<ul class="cards">${hits.map(r => `<li><a href="#${esc(r.id)}"><div class="pic">${pic(r)}</div><h2>${esc(r.name)}</h2><p>${esc(r.category)}${r.sample ? ' · לדוגמה' : ''}</p></a></li>`).join('')}</ul>`
       : `<p class="msg">לא נמצאו מתכונים. <button id="clear">ניקוי החיפוש</button></p>`;
   };
   list();
@@ -87,6 +89,21 @@ function fit() {
   sheet.dataset.pt = parseFloat(sheet.style.fontSize).toFixed(1);
 }
 
+// תצוגת הדף המודפס על המסך: אותו תוכן ואותו גודל כתב, מוקטן לרוחב המסך
+function paper() {
+  const box = document.getElementById('paper');
+  if (!box) return;
+  const page = box.firstElementChild, room = box.parentElement.clientWidth, small = room < page.offsetWidth;
+  const scale = small && !zoomed ? room / page.offsetWidth : 1;
+  page.style.transform = `scale(${scale})`;
+  box.style.width = page.offsetWidth * scale + 'px';
+  box.style.height = page.offsetHeight * scale + 'px';
+  const b = document.getElementById('zoom');
+  b.hidden = !small;
+  b.textContent = zoomed ? 'הצגת הדף כולו' : 'הגדלת הדף';
+}
+addEventListener('resize', paper);
+
 function recipe(r) {
   const n = state.servings[r.id] ?? r.servings.n, k = n / r.servings.n, p = parts(r, k);
   const yieldText = `${n} ${r.servings.unit}`, src = /^https?:\/\//.test(r.source?.url || '');
@@ -97,16 +114,27 @@ function recipe(r) {
 ${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}">` : ''}</div></div></header>
 <div class="bar"><div class="in"><div class="serv" role="group" aria-label="כמות"><button id="less" aria-label="פחות" ${n <= 1 ? 'disabled' : ''}>−</button><output>${esc(yieldText)}</output><button id="more" aria-label="יותר">+</button></div>
 ${[[.5, 'חצי מתכון'], [1, 'מתכון אחד'], [2, 'כפול']].map(([f, t]) => `<button class="mult" data-k="${f}" aria-pressed="${k === f}">${t}</button>`).join('')}
+<button id="view" aria-pressed="${view === 'page'}">תצוגת דף</button>
 <button id="print">הדפסה בדף אחד</button></div></div>
-<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
-${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`;
+${view === 'page' ? '<div class="desk"><div class="in"><button id="zoom" hidden></button><div class="scroll"><div id="paper"><div class="page"><div class="sheet"></div></div></div></div></div></div>' : `<div class="in cols"><aside>${p.side}</aside><section>${p.steps}
+${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name || 'המתכון המקורי')}</a>` : esc(r.source.name)}</p>` : ''}</section></div>`}`;
   sheet.innerHTML = `<header><h1>${esc(r.name)}</h1><p>${[yieldText, ...facts(r)].map(text).join(' · ')}</p></header><div class="cols"><aside>${p.side}</aside><section>${p.steps}</section></div>`;
   fit();
+  if (view === 'page') {
+    const s = app.querySelector('.sheet');
+    s.innerHTML = sheet.innerHTML;
+    s.style.fontSize = sheet.style.fontSize;
+    paper();
+  }
   app.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'print') return window.print();
-    state.servings[r.id] = b.id === 'less' ? Math.max(1, Math.ceil(n) - 1) : b.id === 'more' ? Math.floor(n) + 1 : r.servings.n * b.dataset.k;
+    if (b.id === 'zoom') { zoomed = !zoomed; return paper(); }
+    if (b.id === 'view') {
+      view = view === 'page' ? 'normal' : 'page';
+      try { localStorage.setItem('view', view); } catch {}
+    } else state.servings[r.id] = b.id === 'less' ? Math.max(1, Math.ceil(n) - 1) : b.id === 'more' ? Math.floor(n) + 1 : r.servings.n * b.dataset.k;
     recipe(r);
     (b.id ? document.getElementById(b.id) : app.querySelector(`[data-k="${b.dataset.k}"]`))?.focus();
   };

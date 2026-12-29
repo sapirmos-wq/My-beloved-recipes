@@ -19,8 +19,8 @@ button:disabled{opacity:.4;cursor:default}button[aria-pressed=true]{background:v
 .still{width:100%;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.tags{margin-top:10px}.tags:empty{display:none}.tags button{font-size:15px;background:var(--pale);border-color:transparent}
 .tags button[aria-pressed=true]{background:var(--red);color:var(--bg)}
-.cards{list-style:none;padding:0;margin:28px 0 56px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px 22px}
-.cards a{display:block;text-decoration:none}.cards h2{margin:12px 0 2px}.cards p{margin:0;color:var(--soft);font-size:15px}.cards a:hover h2{text-decoration:underline}
+.cards{list-style:none;padding:0;margin:24px 0 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:20px 16px}
+.cards a{display:block;text-decoration:none}.cards h2{font-size:17px;margin:8px 0 0}.cards p{margin:0;color:var(--soft);font-size:14px}.cards a:hover h2{text-decoration:underline}
 .pic{aspect-ratio:3/2;background:var(--sun);border-radius:14px;overflow:hidden;display:grid;place-items:center}.pic img{width:100%;height:100%;object-fit:cover}.pic svg{width:78%}
 footer{background:var(--pale);padding-block:22px;font-size:15px}
 .top{background:var(--sun);padding-block:14px 26px}.top p{margin:0;font-weight:500}.back{display:inline-flex;align-items:center;min-height:44px}
@@ -35,13 +35,16 @@ aside h2:not(:first-child){margin-top:30px}
 .step{display:grid;grid-template-columns:2.1em 1fr;margin-bottom:14px}.step span{font-weight:800;font-size:1.25em;line-height:1.24;color:var(--red)}.step p{margin:0}
 .guess{font-style:normal;background:var(--pale);border-radius:3px;padding-inline:2px}
 @media(max-width:700px){.hero .in{grid-template-columns:1fr;gap:12px}.still{max-width:400px;margin:auto}.cols{grid-template-columns:1fr}#print{margin:0;width:100%}.title{align-items:center}}
+.desk{background:var(--pale);padding-block:20px 48px}.desk .scroll{overflow-x:auto}#zoom{margin-bottom:12px}
+#paper{margin:auto;direction:ltr}.page{width:210mm;height:297mm;padding:10mm;background:#fff;transform-origin:0 0}.page .sheet{direction:rtl}
 /* דף ההדפסה: מרונדר תמיד מחוץ למסך כדי למדוד התאמה לדף A4 אחד */
-#sheet{position:fixed;top:0;left:-400mm;visibility:hidden;width:190mm;height:262mm;overflow:hidden;background:#fff;line-height:1.38;
+#sheet{position:fixed;top:0;left:-400mm;visibility:hidden}
+.sheet{width:190mm;height:262mm;overflow:hidden;background:#fff;line-height:1.38;
 --bg:#fff;--ink:#000;--soft:#333;--red:#000;--line:#bbb;--pale:#eee;color:#000}
-#sheet header{border-bottom:.6mm solid #000;padding-bottom:.5em;margin-bottom:.9em}#sheet h1{font-size:2em;margin:0 0 .15em}#sheet p{margin:0}
-#sheet .cols{grid-template-columns:62mm 1fr;gap:8mm;padding:0}#sheet aside{border-inline-end:.3mm solid #bbb;padding-inline-end:5mm}
-#sheet h2{font-size:1.25em;margin:0 0 .3em}#sheet aside h2:not(:first-child){margin-top:.9em}#sheet h3{font-size:1.08em;margin:.7em 0 .3em}
-#sheet .ing li,#sheet .tools li{padding:.22em 0}#sheet .ing .group{padding-top:.6em}#sheet .step{margin-bottom:.55em}#sheet .tips li{margin-bottom:.25em}#sheet section .note{margin-top:.6em}
-#sheet .guess{background:none;text-decoration:underline dotted;padding:0}
+.sheet header{border-bottom:.6mm solid #000;padding-bottom:.5em;margin-bottom:.9em}.sheet h1{font-size:2em;margin:0 0 .15em}.sheet p{margin:0}
+.sheet .cols{grid-template-columns:62mm 1fr;gap:8mm;padding:0}.sheet aside{border-inline-end:.3mm solid #bbb;padding-inline-end:5mm}
+.sheet h2{font-size:1.25em;margin:0 0 .3em}.sheet aside h2:not(:first-child){margin-top:.9em}.sheet h3{font-size:1.08em;margin:.7em 0 .3em}
+.sheet .ing li,.sheet .tools li{padding:.22em 0}.sheet .ing .group{padding-top:.6em}.sheet .step{margin-bottom:.55em}.sheet .tips li{margin-bottom:.25em}.sheet section .note{margin-top:.6em}
+.sheet .guess{background:none;text-decoration:underline dotted;padding:0}
 @page{size:A4 portrait;margin:10mm}
 @media print{html,body{background:#fff}#app{display:none}#sheet{position:static;visibility:visible;break-inside:avoid;margin:auto}}

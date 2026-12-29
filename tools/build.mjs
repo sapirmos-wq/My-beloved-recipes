@@ -1,6 +1,6 @@
 // בודק את כל המתכונים ב-recipes/ ומאחד אותם ל-recipes.json. הרצה: node tools/build.mjs
 import fs from 'node:fs';
-import { uses, UNITS, TOKEN } from '../lib.js';
+import { uses, UNITS, METRIC, TOKEN } from '../lib.js';
 const root = new URL('../', import.meta.url), errors = [], all = [];
 for (const file of fs.readdirSync(new URL('recipes/', root)).filter(f => f.endsWith('.json')).sort()) {
   const bad = m => errors.push(`${file}: ${m}`);
@@ -12,7 +12,8 @@ for (const file of fs.readdirSync(new URL('recipes/', root)).filter(f => f.endsW
   let ok = true;
   for (const k of ['tools', 'ingredients', 'steps']) if (!Array.isArray(r[k]) || !r[k].length) { bad(`חסר ${k}`); ok = false; }
   if (!ok) continue;
-  if (r.image && !(/^images\/[\w.-]+$/.test(r.image) && fs.existsSync(new URL(r.image, root)))) bad('קובץ התמונה לא נמצא');
+  if (!r.image) bad('חסרה תמונה');
+  else if (!(/^images\/[\w.-]+$/.test(r.image) && fs.existsSync(new URL(r.image, root)))) bad('קובץ התמונה לא נמצא');
   if (r.source?.url && !/^https?:\/\//.test(r.source.url)) bad('קישור מקור לא תקין');
   const ids = new Set(), u = uses(r);
   for (const i of r.ingredients) {
@@ -20,6 +21,7 @@ for (const file of fs.readdirSync(new URL('recipes/', root)).filter(f => f.endsW
     if (ids.has(i.id)) bad(`מצרך כפול: ${i.id}`);
     ids.add(i.id);
     for (const a of i.amounts || []) if (!(a.q > 0) || (a.u && !UNITS.includes(a.u))) bad(`כמות או יחידה לא תקינה: ${i.id} ${JSON.stringify(a)}`);
+    if ((i.amounts || []).some(a => ['כוס', 'כף', 'כפית'].includes(a.u)) && !i.amounts.some(a => METRIC.includes(a.u))) bad(`${i.name}: חסרה כמות בגרמים או במ"ל`);
     const sum = (u[i.id] || []).reduce((s, x) => s + x.f, 0);
     if (!sum) bad(`המצרך ${i.name} לא מופיע באף שלב`);
     else if (i.amounts?.length && Math.abs(sum - 1) > 0.01) bad(`${i.name}: סכום החלקים בשלבים הוא ${sum.toFixed(2)} ולא 1`);
