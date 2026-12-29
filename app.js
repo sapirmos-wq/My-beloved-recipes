@@ -10,18 +10,14 @@ let recipes = [], zoomed = false;
 let view = 'normal';
 try { view = localStorage.getItem('view') === 'page' ? 'page' : 'normal'; } catch {}
 
-const still = `<svg class="still" viewBox="0 0 520 300" aria-hidden="true">
-<path d="M0 232h520v68H0z" fill="var(--table)"/>
-<ellipse cx="262" cy="262" rx="150" ry="13" fill="#000" opacity=".16"/>
-<path d="M322 128 402 18" stroke="#8b5a35" stroke-width="13" stroke-linecap="round"/>
-<path d="M110 126h290c0 84-58 134-145 134s-145-50-145-134z" fill="#d9352b"/>
-<path d="M400 126c0 84-58 134-145 134-12 0-24-1-35-3 84-8 128-58 132-131z" fill="#a92119"/>
-<path d="M140 146c4 38 20 64 44 80" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".45"/>
-<ellipse cx="255" cy="126" rx="145" ry="25" fill="#f3594d"/><ellipse cx="255" cy="129" rx="129" ry="18" fill="#fff3cf"/>
-<path d="M186 130c22-14 44 8 68-2s40-10 62 0" stroke="#f0cf82" stroke-width="5" fill="none" stroke-linecap="round"/>
-<g><ellipse cx="60" cy="262" rx="42" ry="7" fill="#000" opacity=".16"/><path d="M60 188c22 0 37 26 37 44 0 20-16 32-37 32s-37-12-37-32c0-18 15-44 37-44z" fill="#fff"/><path d="M75 194c14 10 22 26 22 38 0 20-16 32-37 32-9 0-17-2-23-6 38-2 50-34 38-64z" fill="#efd9c3"/></g>
-<g><ellipse cx="452" cy="264" rx="54" ry="8" fill="#000" opacity=".16"/><path d="M398 230c4-26 28-39 54-39s44 11 50 28l10 11-10 9c-8 17-26 27-50 27-28 0-50-13-54-36z" fill="#f59a00"/><path d="M420 214c8-8 18-12 30-12" stroke="#ffe08a" stroke-width="7" stroke-linecap="round" fill="none"/></g></svg>`;
-const plate = `<svg viewBox="0 0 200 130" aria-hidden="true"><ellipse cx="100" cy="112" rx="66" ry="7" fill="#000" opacity=".15"/><path d="M32 54h136c0 38-28 58-68 58S32 92 32 54z" fill="#fff"/><path d="M168 54c0 38-28 58-68 58-6 0-11 0-16-1 40-4 60-26 62-57z" fill="#ecd9d2"/><ellipse cx="100" cy="54" rx="68" ry="12" fill="#fff"/><ellipse cx="100" cy="56" rx="58" ry="8" fill="#d9352b"/></svg>`;
+const NAME = 'מהסיר של ספיר';
+const still = `<img class="still" src="theme/hero-sapir.webp" srcset="theme/hero-sapir-800.webp 800w, theme/hero-sapir.webp 1400w" sizes="(max-width:700px) 95vw, 620px" width="1400" height="1050" alt="ספיר במטבח עם קערת פסטה, וג׳וי הכלב עם כובע שף">`;
+const logo = size => `<img class="logo" src="theme/logo-sapir.webp" width="${size}" height="${size}" alt="">`;
+const footer = `<footer class="foot"><div>${logo(56)}${NAME}</div></footer>`;
+// אייקון לפי שם הקטגוריה. קטגוריה לא מוכרת מקבלת כובע שף.
+const ICONS = [[/לחמ|חלות|מאפ|בצק/, 'rolling-pin'], [/עוג|קינוח|מתוק/, 'cupcake'], [/פסטה/, 'pasta'], [/פיצה/, 'pizza'], [/סלט|ירק/, 'tomato'], [/שתי|משק|קפה/, 'coffee']];
+const icon = c => `<img src="theme/icons/${ICONS.find(([re]) => re.test(c))?.[1] || 'chef-hat'}.webp" width="40" height="40" alt="">`;
+const plate = `<svg viewBox="0 0 200 130" aria-hidden="true"><ellipse cx="100" cy="112" rx="66" ry="7" fill="#000" opacity=".15"/><path d="M32 54h136c0 38-28 58-68 58S32 92 32 54z" fill="#fff"/><path d="M168 54c0 38-28 58-68 58-6 0-11 0-16-1 40-4 60-26 62-57z" fill="#ecd9d2"/><ellipse cx="100" cy="54" rx="68" ry="12" fill="#fff"/><ellipse cx="100" cy="56" rx="58" ry="8" fill="#E4572E"/></svg>`;
 
 // הסינון נשמר בכתובת, כדי שיישאר אחרי רענון וחזרה ממתכון
 const params = new URLSearchParams(location.search);
@@ -43,16 +39,16 @@ const pic = r => image(r) ? `<img src="${esc(image(r))}" alt="${esc(r.name)}" lo
 const facts = r => [r.time, r.oven].filter(Boolean);
 
 function home() {
-  document.title = 'המתכונים שלי';
+  document.title = NAME;
   sheet.innerHTML = '';
   const cats = [...new Set(recipes.map(r => r.category))].sort();
   const tags = [...new Set(recipes.flatMap(r => r.tags || []))].sort();
-  app.innerHTML = `<header class="hero"><div class="in"><div><h1>המתכונים שלי</h1>
+  app.innerHTML = `<header class="hero"><div class="in"><div><div class="brand">${logo(96)}<h1>${NAME}</h1></div>
 <label for="q">חיפוש לפי שם או מצרך</label><div class="glass search"><i class="warp"></i><input id="q" type="search" value="${esc(state.q)}"></div></div>${still}</div></header>
 <div class="in">
-<nav class="chips" aria-label="קטגוריות">${['', ...cats].map(c => `<button data-cat="${esc(c)}">${esc(c || 'הכול')}</button>`).join('')}</nav>
+<nav class="chips" aria-label="קטגוריות">${['', ...cats].map(c => `<button data-cat="${esc(c)}">${icon(c)}${esc(c || 'הכול')}</button>`).join('')}</nav>
 <div class="chips tags" role="group" aria-label="תגיות">${tags.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-<div id="list"></div></div>`;
+<div id="list"></div></div>${footer}`;
   const list = first => {
     saveFilters();
     app.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
@@ -133,7 +129,7 @@ function recipe(r) {
   const n = state.servings[r.id] ?? r.servings.n, k = n / r.servings.n, p = parts(r, k);
   const yieldText = servings(r.servings, n), src = /^https?:\/\//.test(r.source?.url || '');
   document.title = r.name;
-  app.innerHTML = `<header class="top"><div class="in"><a class="back" href="#">כל המתכונים</a>
+  app.innerHTML = `<header class="top"><div class="in"><div class="nav"><a class="back" href="#">כל המתכונים</a><a class="home" href="#">${NAME}${logo(48)}</a></div>
 <div class="title"><div><h1>${esc(r.name)}</h1><p>${spans(facts(r))}</p>
 <p class="meta">${spans([r.category, ...(r.tags || [])])}</p></div>
 ${image(r) ? `<img id="cover" src="${esc(image(r))}" alt="${esc(r.name)}">` : ''}</div>
@@ -147,7 +143,7 @@ ${r.source ? `<p class="note">מקור: ${src ? `<a href="${esc(r.source.url)}" 
 <div class="acts"><button id="photo-pick">${mine.photo(r.id) ? 'החלפת התמונה' : 'הוספת תמונה'}</button>
 <button id="photo-clear" ${mine.photo(r.id) ? '' : 'hidden'}>מחיקת התמונה</button><button id="memo-clear" ${mine.note(r.id) ? '' : 'hidden'}>מחיקת ההערות</button></div>
 <input id="photo" type="file" accept="image/*" hidden>
-<p class="note">ההערות, התמונה והסימונים נשמרים רק במכשיר הזה.</p><p id="saved" role="status"></p></div></section>`;
+<p class="note">ההערות, התמונה והסימונים נשמרים רק במכשיר הזה.</p><p id="saved" role="status"></p></div></section>${footer}`;
   // הדף המודפס, וגם ההעתק שלו על המסך בתצוגת דף
   const drawSheet = () => {
     const memo = mine.note(r.id).trim();
@@ -259,7 +255,7 @@ try {
   if (!res.ok) throw new Error(res.status);
   recipes = (await res.json()).sort(byName);
   await mine.load();
-  await Promise.all(['400', '700', '800'].map(w => document.fonts.load(`${w} 16px Rubik`, 'אב1')));
+  await Promise.all(['400 16px "Varela Round"', '400 16px Assistant', '800 16px Assistant'].map(f => document.fonts.load(f, 'אב1')));
   addEventListener('hashchange', route);
   route();
 } catch (e) {

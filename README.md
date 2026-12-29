@@ -1,4 +1,4 @@
-# המתכונים שלי
+# מהסיר של ספיר
 
 אתר מתכונים אישי בעברית. הכמויות כתובות בתוך אופן ההכנה, וכל מתכון מודפס בדף A4 אחד.
 
@@ -14,4 +14,4 @@ Settings ← Pages ← Deploy from a branch, הענף `main` והתיקייה `/
 - `node tools/print-check.cjs`: בדיקה שכל מתכון נכנס לדף אחד (דורש Playwright).
 - הרצה מקומית: `python3 -m http.server 8000`
 
-הגופן Rubik מופץ ברישיון OFL, ראו `fonts/LICENSE`.
+הגופנים Varela Round ו-Assistant מופצים ברישיון OFL, ראו `fonts/LICENSE-varela-round` ו-`fonts/LICENSE-assistant`. צבעי ערכת הנושא מוגדרים בראש `style.css`, והתמונות ב-`theme/`.
